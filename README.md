@@ -82,12 +82,13 @@
    - `SESSION_SECRET`
 4. 넣지 않는 것
    - `PORT`, `HOST`: Render 가 `PORT` 를 정해 주고, `HOST` 가 없으면 `0.0.0.0` 에서 받습니다.
+     ⚠️ 내 `.env` 의 `HOST` 값은 `127.0.0.1`(localhost)입니다. Render 에 넣으면 바깥에서 접속할 수 없습니다.
    - `DATABASE_URL`: 표를 만드는 스크립트 전용 관리자 접속입니다. 앱 서버는 쓰지 않으므로 서버에 두지 않습니다.
    - `DB_PATH`: 예전 SQLite 버전용이라 지금 앱은 쓰지 않습니다.
 
 배포 모드에서 달라지는 것: Render 는 `RENDER=true` 를 자동으로 넣어 줍니다. 이때 서버는 Render 의 HTTPS 프록시 1단을 믿고(`trust proxy`), 로그인 쿠키에 `Secure` 를 붙입니다. 로그인 시도 제한도 실제 방문자 IP 기준으로 셉니다. Render 가 아닌 곳에 배포한다면 `TRUST_PROXY=1` 을 넣으세요.
 
-배포 뒤 할 일: Supabase 대시보드 → **Authentication → URL Configuration → Site URL** 을 `https://<서비스이름>.onrender.com` 으로 바꿉니다. 지금은 이메일 인증을 꺼 두어 인증 메일을 보내지 않지만, 다시 켜면 메일의 링크가 이 주소로 돌아옵니다.
+⚠️ localhost 값 — 배포 뒤 할 일: 환경변수는 아니지만 Supabase 대시보드 → **Authentication → URL Configuration → Site URL** 을 `https://<서비스이름>.onrender.com` 으로 바꿉니다. 지금은 이메일 인증을 꺼 두어 인증 메일을 보내지 않지만, 다시 켜면 메일의 링크가 이 주소로 돌아옵니다.
 
 무료 플랜은 15분 동안 요청이 없으면 잠들고, 다음 요청 때 깨어나느라 첫 화면이 수십 초 걸릴 수 있습니다.
 
