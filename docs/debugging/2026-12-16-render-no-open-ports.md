@@ -2,7 +2,7 @@
 
 - 날짜: 2026-12-16
 - 환경: Render 무료 Web Service, 저장소 `Seongmin3927/todo_app_deploy`, 커밋 `d66d77d`, Node 26.15.0
-- 상태: 코드 수정 완료(이 기록과 같은 커밋). Render 환경변수 정리는 사용자가 할 일
+- 상태: **해결됨** (2026-12-16 12:31 UTC, Render 배포 성공 확인 — 맨 아래 "해결 확인" 참고)
 
 ## 증상
 
@@ -77,3 +77,46 @@ Render 와 같은 조건으로 실행했다: `.env` 파일 없이 `RENDER=true`,
 - README 배포 절차: 환경변수는 3개만 넣고, `HOST`·`PORT` 는 넣지 않는다고 적어 두었다(⚠️ 표시).
 - 코드: 같은 실수를 해도 배포 모드에서는 `0.0.0.0` 으로 받고 경고를 남긴다.
 - 참고: Render 의 빌드 명령은 `npm install` 로 되어 있었다. 동작에는 문제가 없지만, README 대로 `npm ci` 로 하면 `package-lock.json` 과 똑같은 버전을 설치한다.
+
+## 해결 확인 (Render 재배포, 커밋 `4c72630`)
+
+Render 로그 (2026-12-16 12:31 UTC):
+
+```
+==> Checking out commit 4c7263089360beb84171a298ffd6391b4de85226 in branch main
+==> Running build command 'npm install'...
+==> Build successful 🎉
+==> Running 'npm run start'
+.env not found. Continuing without it.
+Todo 앱 실행 중: 0.0.0.0:10000
+Supabase: https://<프로젝트>.supabase.co (로그인한 사용자 토큰으로 호출, RLS 적용)
+배포 모드: 프록시 뒤(HTTPS), 로그인 쿠키 Secure
+==> Your service is live 🎉
+==> Available at your primary URL https://todo-app-deploy-4j9t.onrender.com
+```
+
+로그 해석:
+
+| 줄 | 뜻 | 판단 |
+| --- | --- | --- |
+| `Downloading cache` / `up to date, audited 98 packages` | 지난 빌드의 `node_modules` 캐시를 재사용 | 정상 |
+| `.env not found. Continuing without it.` | `.env` 파일이 없어서 Render 환경변수만 씀 (`--env-file-if-exists`) | 정상, 의도한 동작 |
+| `Todo 앱 실행 중: 0.0.0.0:10000` | 모든 주소에서, Render 가 정해 준 포트 10000 으로 받음 | **문제 해결** |
+| (경고 줄 없음) | `HOST=127.0.0.1` 경고가 안 나옴 → Render 환경변수에서 `HOST` 가 지워짐. 포트가 10000 → `PORT` 도 지워짐 | 정상 |
+| `배포 모드: 프록시 뒤(HTTPS), 로그인 쿠키 Secure` | `RENDER=true` 감지, 프록시 신뢰·Secure 쿠키 켜짐 | 정상 |
+| `Your service is live` | Render 가 열린 포트를 찾아 서비스 연결 | 정상 |
+
+공개 주소 직접 확인 (같은 날):
+
+| 요청 | 결과 |
+| --- | --- |
+| `GET /healthz` | 200 `{"ok":true}` |
+| `GET /` | 200, 화면 제공 |
+| `GET /api/auth/me` (로그인 전) | 401 (정상: 로그인 필요) |
+| `GET /.env` | 404 |
+| 로그인 후 할 일 추가 `POST /api/todos` | 201 (앞서 브라우저 네트워크 탭으로 확인) |
+
+남은 참고 사항 (오류 아님):
+
+- 빌드 명령이 아직 `npm install` 이다. `npm ci` 로 바꾸면 `package-lock.json` 과 똑같은 버전을 설치한다.
+- 이 배포는 `4c72630` 까지다. 화면 제목 변경(`2fa66b5`)은 아직 push 하지 않아서 배포 사이트에 반영되지 않았다.

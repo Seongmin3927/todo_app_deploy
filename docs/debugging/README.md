@@ -4,4 +4,4 @@
 
 | 날짜 | 기록 | 요약 |
 | --- | --- | --- |
-| 2026-12-16 | [render-no-open-ports](2026-12-16-render-no-open-ports.md) | Render 환경변수에 `HOST=127.0.0.1` 이 들어가 포트를 못 찾음 → 배포 모드에서는 루프백 HOST 를 무시하고 0.0.0.0 |
+| 2026-12-16 | [render-no-open-ports](2026-12-16-render-no-open-ports.md) | Render 환경변수에 `HOST=127.0.0.1` 이 들어가 포트를 못 찾음 → 배포 모드에서는 루프백 HOST 를 무시하고 0.0.0.0. **해결됨**(재배포 `0.0.0.0:10000`, service live) |
