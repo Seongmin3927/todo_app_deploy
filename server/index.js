@@ -19,8 +19,24 @@ import {
 // 배포(Render 등)에서는 플랫폼이 정한 PORT 로, 모든 주소(0.0.0.0)에서 받습니다.
 // 내 컴퓨터에서는 .env 에 HOST=127.0.0.1 을 넣어 내 컴퓨터에서만 접속되게 합니다.
 const PORT = Number(process.env.PORT) || 3000;
-const HOST = process.env.HOST || '0.0.0.0';
 const BEHIND_PROXY = isBehindProxy();
+const HOST = pickHost();
+
+// 배포(프록시 뒤)에서 HOST 가 127.0.0.1·localhost 이면 바깥(프록시)에서 접속할 수 없어 서비스가 뜨지 않습니다.
+// 내 컴퓨터용 .env 값을 배포 환경변수에 그대로 넣는 실수가 흔해서, 이때는 무시하고 0.0.0.0 으로 받습니다.
+// (docs/debugging/2026-12-16-render-no-open-ports.md)
+function pickHost() {
+  const host = process.env.HOST?.trim();
+  if (!host) return '0.0.0.0';
+  if (BEHIND_PROXY && /^(127\.|localhost$|::1$)/i.test(host)) {
+    console.warn(
+      `경고: 배포 환경에서 HOST=${host} 는 바깥에서 접속할 수 없어 무시하고 0.0.0.0 에서 받습니다. ` +
+        '배포 서비스의 환경변수에서 HOST(와 PORT)를 지우세요.'
+    );
+    return '0.0.0.0';
+  }
+  return host;
+}
 
 const app = express();
 app.disable('x-powered-by');
