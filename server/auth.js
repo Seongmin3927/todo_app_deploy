@@ -27,9 +27,15 @@ export function sessionMiddleware() {
     keys: [secret],
     httpOnly: true,
     sameSite: 'strict',
-    secure: false, // localhost(http) 전용 앱이라 false
+    // 배포(HTTPS)에서는 Secure 쿠키, 내 컴퓨터(http://localhost)에서는 끔
+    secure: isBehindProxy(),
     maxAge: SESSION_DAYS * 24 * 60 * 60 * 1000,
   });
+}
+
+// Render 는 RENDER=true 를 자동으로 넣어 줍니다. 다른 곳에 배포하면 TRUST_PROXY=1 을 넣으세요.
+export function isBehindProxy() {
+  return process.env.RENDER === 'true' || process.env.TRUST_PROXY === '1';
 }
 
 function saveSession(req, session) {

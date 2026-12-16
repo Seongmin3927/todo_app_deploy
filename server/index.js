@@ -3,7 +3,7 @@
 import express from 'express';
 import { fileURLToPath } from 'node:url';
 import { supabaseUrl } from './supabase.js';
-import { sessionMiddleware, loadUser, requireAuth, authRouter } from './auth.js';
+import { sessionMiddleware, loadUser, requireAuth, authRouter, isBehindProxy } from './auth.js';
 import {
   ValidationError,
   UpstreamError,
@@ -16,11 +16,19 @@ import {
   localToday,
 } from './todos.js';
 
+// 배포(Render 등)에서는 플랫폼이 정한 PORT 로, 모든 주소(0.0.0.0)에서 받습니다.
+// 내 컴퓨터에서는 .env 에 HOST=127.0.0.1 을 넣어 내 컴퓨터에서만 접속되게 합니다.
 const PORT = Number(process.env.PORT) || 3000;
-const HOST = process.env.HOST || '127.0.0.1';
+const HOST = process.env.HOST || '0.0.0.0';
+const BEHIND_PROXY = isBehindProxy();
 
 const app = express();
 app.disable('x-powered-by');
+// Render 는 HTTPS 를 앞단 프록시에서 받고, 이 서버에는 http 로 넘깁니다.
+// 프록시 1단을 믿어야 req.protocol(https)과 req.ip(실제 방문자 IP)가 맞게 나옵니다.
+if (BEHIND_PROXY) app.set('trust proxy', 1);
+
+app.get('/healthz', (req, res) => res.json({ ok: true }));
 app.use(express.json({ limit: '50kb' }));
 app.use(express.static(fileURLToPath(new URL('../public', import.meta.url))));
 
@@ -30,7 +38,9 @@ app.use('/api', (req, res, next) => {
   if (req.method !== 'GET' && origin) {
     let sameHost = false;
     try {
-      sameHost = new URL(origin).host === req.get('host');
+      const host = new URL(origin).host;
+      // 프록시 뒤에서는 공개 주소가 X-Forwarded-Host 로 올 수도 있습니다.
+      sameHost = host === req.get('host') || (BEHIND_PROXY && host === req.get('x-forwarded-host'));
     } catch {}
     if (!sameHost) return res.status(403).json({ error: '허용되지 않은 요청입니다.' });
   }
@@ -131,6 +141,7 @@ app.listen(PORT, HOST, (err) => {
     }
     process.exit(1);
   }
-  console.log(`Todo 앱 실행 중: http://localhost:${PORT}`);
+  console.log(`Todo 앱 실행 중: ${HOST}:${PORT}` + (HOST === '127.0.0.1' ? ` (http://localhost:${PORT})` : ''));
   console.log(`Supabase: ${supabaseUrl} (로그인한 사용자 토큰으로 호출, RLS 적용)`);
+  if (BEHIND_PROXY) console.log('배포 모드: 프록시 뒤(HTTPS), 로그인 쿠키 Secure');
 });

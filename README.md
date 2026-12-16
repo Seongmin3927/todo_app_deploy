@@ -66,6 +66,31 @@
   - 알아 둘 점: 이메일 주소의 주인인지 확인하지 않으므로, 남의 이메일로도 가입할 수 있습니다. 여러 사람이 쓰게 되면 다시 켜세요. 켜면 가입 후 인증 메일의 링크를 눌러야 로그인되고, API는 202(인증 메일 안내)를 돌려줍니다.
 - 이메일 인증을 다시 켠다면 **URL Configuration → Site URL** 이 `http://localhost:3000` 인지 확인하세요. 인증 메일의 링크가 이 주소로 돌아옵니다.
 
+## 배포 (Render 무료 Web Service 1개)
+
+화면과 백엔드가 한 서비스에서 돕니다. 백엔드(Express)가 `public/` 화면 파일도 함께 보내고, 화면은 같은 주소의 `/api/*` 만 부릅니다.
+
+1. Render → **New → Web Service** → 이 GitHub 저장소 선택, Instance Type **Free**
+2. 설정
+   - **Language**: Node
+   - **Build Command**: `npm ci`
+   - **Start Command**: `npm start`
+   - **Health Check Path**(선택): `/healthz`
+3. **Environment Variables** (값은 내 `.env` 에서 복사)
+   - `SUPABASE_URL`
+   - `SUPABASE_PUBLISHABLE_KEY`
+   - `SESSION_SECRET`
+4. 넣지 않는 것
+   - `PORT`, `HOST`: Render 가 `PORT` 를 정해 주고, `HOST` 가 없으면 `0.0.0.0` 에서 받습니다.
+   - `DATABASE_URL`: 표를 만드는 스크립트 전용 관리자 접속입니다. 앱 서버는 쓰지 않으므로 서버에 두지 않습니다.
+   - `DB_PATH`: 예전 SQLite 버전용이라 지금 앱은 쓰지 않습니다.
+
+배포 모드에서 달라지는 것: Render 는 `RENDER=true` 를 자동으로 넣어 줍니다. 이때 서버는 Render 의 HTTPS 프록시 1단을 믿고(`trust proxy`), 로그인 쿠키에 `Secure` 를 붙입니다. 로그인 시도 제한도 실제 방문자 IP 기준으로 셉니다. Render 가 아닌 곳에 배포한다면 `TRUST_PROXY=1` 을 넣으세요.
+
+배포 뒤 할 일: Supabase 대시보드 → **Authentication → URL Configuration → Site URL** 을 `https://<서비스이름>.onrender.com` 으로 바꿉니다. 지금은 이메일 인증을 꺼 두어 인증 메일을 보내지 않지만, 다시 켜면 메일의 링크가 이 주소로 돌아옵니다.
+
+무료 플랜은 15분 동안 요청이 없으면 잠들고, 다음 요청 때 깨어나느라 첫 화면이 수십 초 걸릴 수 있습니다.
+
 ## RLS 정책 (supabase/migrations/001_todos_rls.sql)
 
 | 표 | 내용 | 정책 |
@@ -94,7 +119,7 @@ npm run db:import-legacy -- <예전 아이디> <가입한 이메일>
 
 | 이름 | 쓰는 곳 | 설명 |
 | --- | --- | --- |
-| `PORT`, `HOST` | 서버 | 기본 `3000`, `127.0.0.1`(내 컴퓨터에서만 접속) |
+| `PORT`, `HOST` | 서버 | 내 컴퓨터: `3000`, `127.0.0.1`(내 컴퓨터에서만 접속). 비우면 `0.0.0.0`. 배포에는 넣지 않음 |
 | `SUPABASE_URL` | 서버 | 프로젝트 주소 |
 | `SUPABASE_PUBLISHABLE_KEY` | 서버 | publishable(anon) 키. 혼자서는 데이터를 못 읽음 |
 | `SESSION_SECRET` | 서버 | 로그인 쿠키 서명 키, 32자 이상 — **비밀값** |
